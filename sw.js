@@ -1,5 +1,5 @@
 const CACHE = 'minha-biblioteca-v1';
-const BASE = ['./', './index.html', './styles.css', './app.js', './catalog.json', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const BASE = ['./', './index.html', './styles.css', './install.js', './app.js', './catalog.json', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(BASE)));
   self.skipWaiting();

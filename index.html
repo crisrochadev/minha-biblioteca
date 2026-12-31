@@ -17,7 +17,10 @@
       <span class="brand-icon" aria-hidden="true">❦</span>
       <span>Minha <strong>Biblioteca</strong></span>
     </a>
-    <button class="icon-button" id="theme-button" title="Tema" aria-label="Alterar tema">☾</button>
+    <div class="header-actions">
+      <button class="primary install-button" id="install-button" type="button" aria-label="Instalar Minha Biblioteca" hidden><span aria-hidden="true">↓</span><span>Instalar<span class="install-suffix"> app</span></span></button>
+      <button class="icon-button" id="theme-button" title="Tema" aria-label="Alterar tema">☾</button>
+    </div>
   </header>
   <main id="app" aria-live="polite"><p class="loading">Abrindo sua biblioteca…</p></main>
   <dialog id="settings-dialog">
@@ -31,7 +34,15 @@
       <button class="primary" value="close">Concluir</button>
     </form>
   </dialog>
+  <dialog id="install-dialog">
+    <form method="dialog" class="settings">
+      <div class="dialog-heading"><h2>Instalar aplicativo</h2><button class="icon-button" value="close" aria-label="Fechar">✕</button></div>
+      <p id="install-instructions"></p>
+      <button class="primary" value="close">Entendi</button>
+    </form>
+  </dialog>
   <div id="toast" role="status"></div>
+  <script src="./install.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
