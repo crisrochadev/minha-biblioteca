@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "books": [
+    {
+      "id": "o-jardim-das-cartas",
+      "title": "O Jardim das Cartas",
+      "author": "Minha Biblioteca",
+      "genre": "Romance de época",
+      "status": "complete",
+      "tone": "green",
+      "sample": true,
+      "synopsis": "Em uma casa antiga cercada por jasmins, uma jovem descobre uma carta que nunca chegou ao destinatário. Ao tentar devolvê-la, ela encontra uma história esquecida e uma nova maneira de olhar para o futuro.",
+      "chapters": [
+        {"id": "01", "title": "A carta entre as páginas", "file": "books/o-jardim-das-cartas/01.md"},
+        {"id": "02", "title": "O portão de ferro", "file": "books/o-jardim-das-cartas/02.md"},
+        {"id": "03", "title": "O primeiro dia", "file": "books/o-jardim-das-cartas/03.md"}
+      ]
+    }
+  ]
+}
