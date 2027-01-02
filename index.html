@@ -19,6 +19,7 @@
     </a>
     <div class="header-actions">
       <button class="primary install-button" id="install-button" type="button" aria-label="Instalar Minha Biblioteca" hidden><span aria-hidden="true">↓</span><span>Instalar<span class="install-suffix"> app</span></span></button>
+      <button class="icon-button notifications-button" id="notifications-button" type="button" aria-label="Notificações" title="Notificações"><span aria-hidden="true">🔔</span><span class="notification-count" id="notification-count" hidden>0</span></button>
       <button class="icon-button" id="theme-button" title="Tema" aria-label="Alterar tema">☾</button>
     </div>
   </header>
@@ -41,8 +42,21 @@
       <button class="primary" value="close">Entendi</button>
     </form>
   </dialog>
+  <dialog id="notifications-dialog" aria-labelledby="notifications-title">
+    <div class="notification-panel">
+      <div class="dialog-heading"><h2 id="notifications-title">Notificações</h2><form method="dialog"><button class="icon-button" value="close" aria-label="Fechar">✕</button></form></div>
+      <div class="notification-controls">
+        <button class="primary" id="notifications-toggle" type="button">Ativar avisos no dispositivo</button>
+        <p id="notifications-status" class="notification-status"></p>
+      </div>
+      <div class="notification-list-heading"><h3>Atualizações dos livros</h3><button class="text-button" id="notifications-read" type="button" hidden>Marcar todas como lidas</button></div>
+      <div id="notification-list" aria-live="polite"></div>
+    </div>
+  </dialog>
   <div id="toast" role="status"></div>
   <script src="./install.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./book-updates.js" defer></script>
+  <script src="./notifications.js" defer></script>
 </body>
 </html>

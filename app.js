@@ -225,10 +225,19 @@ function route(){
 function validCatalog(data){
   return Array.isArray(data.books)?data.books.filter(b=>b&&typeof b.id==='string'&&typeof b.title==='string'&&Array.isArray(b.chapters)).map(b=>({...b,chapters:b.chapters.filter(c=>c&&typeof c.id==='string'&&typeof c.title==='string'&&typeof c.file==='string'&&/^books\/[a-zA-Z0-9._/-]+\.md$/.test(c.file)&&!c.file.split('/').includes('..'))})):[];
 }
+let catalogLoaded = false;
+window.addEventListener("library:catalog-updated", event => {
+  if (!catalogLoaded || !event.detail?.catalog) return;
+  const next = validCatalog(event.detail.catalog);
+  if (JSON.stringify(next) === JSON.stringify(books)) return;
+  books = next;
+  // Do not interrupt someone reading or reset their scroll position.
+  if (!current) route();
+});
 async function boot(){
   try{
     const response=await fetch('./catalog.json',{cache:'no-cache'});if(!response.ok)throw new Error('catalog');
-    books=validCatalog(await response.json());route();window.addEventListener('hashchange',route);
+    books=validCatalog(await response.json());catalogLoaded=true;route();window.addEventListener('hashchange',route);
   }catch{app.replaceChildren(el('p','loading','Não foi possível carregar a biblioteca.'),button('Tentar novamente','primary',()=>location.reload()));}
 }
 boot();

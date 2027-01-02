@@ -10,3 +10,5 @@ Este repositório é a fonte dos livros escritos com o ChatGPT e do leitor web. 
 - Este repositório é PÚBLICO: confirme a intenção de publicação antes de enviar manuscritos inéditos confidenciais. Não envie chaves, senhas nem dados pessoais.
 - Mantenha a biblioteca estática, responsiva, sem dependência de serviços externos. Não adicione credenciais ou tokens ao código cliente.
 - Verifique a integridade de catalog.json, caminhos dos capítulos e a leitura antes de confirmar a publicação.
+
+- Sempre que publicar ou editar um livro, execute `node scripts/update-catalog-revisions.mjs` antes do commit. O script calcula uma revisão a partir dos metadados, conteúdo dos capítulos e capa, e atualiza `catalog.json`. Isso é necessário para avisos de correções de texto (a lista de capítulos novos é detectada mesmo sem a revisão). Não altere manualmente hashes de revisão.

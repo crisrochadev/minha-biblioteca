@@ -40,3 +40,11 @@ O status pode ser `writing` ou `complete`. Os tons das capas disponíveis são g
 ## Privacidade
 
 O repositório é público. Todo conteúdo enviado para ele (inclusive planejamento) pode ser lido por terceiros. Não publique manuscritos confidenciais sem modificar a estratégia de hospedagem.
+
+## Notificações de atualização
+
+A central de notificações registra livros novos, novos capítulos, mudanças de revisão e conclusão de obras. A biblioteca verifica o catálogo na abertura, ao voltar para a tela e a cada minuto enquanto está visível. O usuário pode ativar as notificações do dispositivo pelo sino; navegadores compatíveis também podem realizar verificações periódicas em segundo plano. Fora dessas condições, atualização é detectada na próxima abertura. Como GitHub Pages é estático, push instantâneo com o PWA totalmente fechado requer um servidor de Web Push.
+
+Para publicar ou revisar livros, rode `node scripts/update-catalog-revisions.mjs` antes de enviar o commit. O script calcula SHA-256 dos metadados, capítulos e capa para que alterações no texto sejam detectadas mesmo sem adicionar capítulos. O primeiro acesso registra o catálogo existente, sem gerar avisos antigos. O histórico e as preferências são locais ao dispositivo.
+
+Teste: `node --test tests/*.test.cjs`.

@@ -17,3 +17,22 @@
 @media(max-width:480px){.brand{font-size:.95rem;gap:7px}.brand-icon{width:32px;height:32px}.header{gap:8px}.header-actions{gap:6px}.install-button{padding:9px 11px}.install-suffix{display:none}.header-actions .icon-button{min-width:40px}}
 @media(max-width:335px){.header{flex-wrap:wrap}.header-actions{margin-left:auto}}
 @media(display-mode:standalone),(display-mode:fullscreen),(display-mode:window-controls-overlay){.install-button{display:none!important}}
+
+/* Book update inbox */
+.notifications-button{position:relative;font-size:1.02rem}
+.notification-count{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:20px;background:#a83d36;color:white;font-size:10px;font-weight:750;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg);line-height:1}
+.notification-count[hidden],#notifications-read[hidden],#notifications-toggle[hidden]{display:none!important}
+#notifications-dialog{width:min(470px,calc(100% - 30px));max-height:82vh;overflow:auto}
+.notification-panel{display:grid;gap:17px}
+.notification-controls{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
+.notification-status{font-size:.8rem;color:var(--muted);line-height:1.5}
+.notification-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.notification-list-heading h3{font-size:.88rem;font-weight:700}
+.text-button{background:transparent;color:var(--accent);font-size:.76rem;font-weight:650;padding:8px 0}
+.notification-item{display:block;padding:13px 10px;border-bottom:1px solid var(--line);border-radius:6px}
+.notification-item:hover{background:var(--soft)}
+.notification-item.unread{background:var(--soft);border-left:3px solid var(--accent)}
+.notification-item strong{font-size:.9rem;display:block;margin-bottom:4px}
+.notification-item p{font-size:.83rem;color:var(--muted);line-height:1.45}
+.notification-item time{display:block;font-size:.72rem;color:var(--muted);margin-top:6px}
+@media(max-width:480px){.header{flex-wrap:wrap}.header-actions{margin-left:auto}.brand{flex-shrink:0;white-space:nowrap}.notification-list-heading{align-items:start}.text-button{text-align:right}}
