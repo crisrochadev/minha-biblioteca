@@ -1,7 +1,7 @@
 'use strict';
 /* Accounts, private shelves, saved reading state and live suggestion notifications. */
 (function(root){
-  let client=null, session=null, role=false, shelf=new Set(), alerts=[], channel=null, generation=0, initPromise, ready=false;
+  let client=null, session=null, role=false, shelf=new Set(), alerts=[], channel=null, generation=0, initPromise, ready=false, googleEnabled=false;
   let pending=new Map(), saveTimer, flushRunning=false;
   const listeners=new Set();
   const emit=(kind='state')=>{for(const fn of listeners)try{fn(kind);}catch(e){console.error(e);} };
@@ -54,6 +54,7 @@
       try{await loadSdk();}catch{ready=true;initPromise=null;emit('session');return;}
       if(!root.supabase?.createClient){ready=true;initPromise=null;emit('session');return;}
       client=root.supabase.createClient(root.CatalogAPI.projectUrl,root.CatalogAPI.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'minha-biblioteca-auth-v1'}});
+      fetch(root.CatalogAPI.projectUrl+'/auth/v1/settings',{headers:{apikey:root.CatalogAPI.publishableKey},signal:AbortSignal.timeout(10000),cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{googleEnabled=!!data?.external?.google;emit('providers');}).catch(()=>{});
       client.auth.onAuthStateChange((event,next)=>{if(event==='PASSWORD_RECOVERY'){root.dispatchEvent(new CustomEvent('library:password-recovery'));}setTimeout(()=>setSession(next),0);});
       try{const value=unwrap(await client.auth.getSession());await setSession(value.session);}catch(e){ready=true;emit('session');console.warn(e.message);}
     })();
@@ -66,6 +67,10 @@
   }
   async function login(email,password){
     const data=unwrap(await requireClient().auth.signInWithPassword({email,password}));await setSession(data.session);
+  }
+  async function loginGoogle(){
+    if(!googleEnabled)throw Error('O login com Google ainda está em configuração.');
+    unwrap(await requireClient().auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('./',location.href).href}}));
   }
   async function logout(){await flush();unwrap(await requireClient().auth.signOut());await setSession(null);}
   async function resetPassword(email){unwrap(await requireClient().auth.resetPasswordForEmail(email,{redirectTo:new URL('./',location.href).href}));}
@@ -140,8 +145,8 @@
     const path=bookId+'/'+crypto.randomUUID()+'.'+ext;
     unwrap(await client.storage.from('book-covers').upload(path,file,{contentType:file.type,upsert:false}));return path;
   }
-  root.SaaS={init,signup,login,logout,resetPassword,changePassword,toggleBook,queueReading,flush,refreshAlerts,markAlert,suggestions,createSuggestion,suggestion,reply,updateSuggestion,adminBooks,adminChapters,adminChapter,saveBook,saveChapter,uploadCover,
-    get user(){return session?.user||null;},get isAdmin(){return role;},get ready(){return ready;},get available(){return !!client;},get shelf(){return shelf;},get alerts(){return alerts;},on(fn){listeners.add(fn);return()=>listeners.delete(fn);}};
+  root.SaaS={init,signup,login,loginGoogle,logout,resetPassword,changePassword,toggleBook,queueReading,flush,refreshAlerts,markAlert,suggestions,createSuggestion,suggestion,reply,updateSuggestion,adminBooks,adminChapters,adminChapter,saveBook,saveChapter,uploadCover,
+    get user(){return session?.user||null;},get isAdmin(){return role;},get ready(){return ready;},get available(){return !!client;},get googleEnabled(){return googleEnabled;},get shelf(){return shelf;},get alerts(){return alerts;},on(fn){listeners.add(fn);return()=>listeners.delete(fn);}};
   root.addEventListener('online',()=>{init().then(()=>{if(session)loadAccount().catch(()=>{});});flush();});
   root.addEventListener('focus',()=>{if(session){const rev=generation;refreshAlerts().catch(()=>{});client.from('library_items').select('book_id').eq('user_id',session.user.id).then(result=>{if(!result.error&&rev===generation){shelf=new Set(result.data.map(x=>x.book_id));emit('shelf-refresh');}}).catch(()=>{});}});
   setInterval(()=>{if(session&&document.visibilityState==='visible')refreshAlerts().catch(()=>{});},60000);

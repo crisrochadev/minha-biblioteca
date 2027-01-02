@@ -53,6 +53,11 @@
        else{await api().resetPassword(email.value.trim());status.textContent='Se o endereço estiver cadastrado, você receberá um link para recuperar a senha.';}
      });
    };show('login');
+   const google=button('Continuar com Google','outline google-login',async()=>{try{await api().loginGoogle();}catch(e){toast(errorMessage(e));}});
+   const googleHint=el('p','byline','Login com Google em configuração.');
+   const syncGoogle=()=>{google.disabled=!api().googleEnabled;googleHint.hidden=api().googleEnabled;};
+   syncGoogle();shell.append(google,googleHint);
+   const off=api().on(kind=>{if(!google.isConnected){off();return;}if(kind==='providers')syncGoogle();});
    if(api().ready&&!api().available)w.append(el('p','form-status','O serviço de contas não foi carregado. Verifique sua conexão e recarregue.'));
  }
  function recoveryPage(){

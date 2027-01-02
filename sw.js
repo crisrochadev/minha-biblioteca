@@ -1,5 +1,5 @@
 importScripts('./catalog-api.js','./book-updates.js');
-const CACHE = 'minha-biblioteca-v2-saas';
+const CACHE = 'minha-biblioteca-v3-saas';
 const BASE = ['./', './index.html', './styles.css', './install.js', './app.js', './catalog-api.js', './saas.js', './saas-ui.js', './book-updates.js', './notifications.js', './catalog.json', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(BASE)));

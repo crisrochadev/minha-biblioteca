@@ -21,7 +21,7 @@ As migrações estão em `supabase/migrations`. Configure Authentication > URL C
 - Site URL: https://crisrochadev.github.io/minha-biblioteca/
 - Redirect URL: https://crisrochadev.github.io/minha-biblioteca/
 
-Mantenha confirmação de e-mail ativada. Para cadastro público por e-mail, configure um SMTP autorizado; o serviço padrão do Supabase limita destinatários aos membros da organização. Para OAuth, configure o provedor e as URLs no painel antes de ativá-lo no frontend. Não desative a verificação de e-mail para contornar o problema de entrega: a conta administrativa depende de identidade confirmada.
+Mantenha confirmação de e-mail ativada. Para cadastro público por e-mail, configure um SMTP autorizado; o serviço padrão do Supabase limita destinatários aos membros da organização. O botão Google detecta automaticamente quando o provedor é configurado. Habilite Google em Authentication > Providers com o Client ID e Client Secret do Google Cloud. Cadastre a URL de callback fornecida pelo painel no cliente OAuth. O app usa exclusivamente a chave publishable. Não desative a verificação de e-mail para contornar o problema de entrega: a conta administrativa depende de identidade confirmada.
 
 A administração é concedida no banco via `private.admin_emails` apenas para e-mails confirmados; o e-mail real não é versionado. Somente a chave publishable fica no frontend. Nunca use service_role no navegador.
 
