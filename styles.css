@@ -21,7 +21,7 @@
 /* Book update inbox */
 .notifications-button{position:relative;font-size:1.02rem}
 .notification-count{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:20px;background:#a83d36;color:white;font-size:10px;font-weight:750;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg);line-height:1}
-.notification-count[hidden],#notifications-read[hidden],#notifications-toggle[hidden]{display:none!important}
+.notification-count[hidden],#notifications-read[hidden],#notifications-toggle[hidden],#push-toggle[hidden],#push-status[hidden]{display:none!important}
 #notifications-dialog{width:min(470px,calc(100% - 30px));max-height:82vh;overflow:auto}
 .notification-panel{display:grid;gap:17px}
 .notification-controls{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}

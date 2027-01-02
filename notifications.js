@@ -6,13 +6,78 @@
   const toggle=document.getElementById('notifications-toggle'), status=document.getElementById('notifications-status'), allRead=document.getElementById('notifications-read');
   if(!api || !bell || !dialog) return;
   const base=new URL('./',location.href).href;
-  let state=null, running=false;
+  let state=null, running=false,pushBusy=false;
+  const pushToggle=document.getElementById('push-toggle'),pushStatus=document.getElementById('push-status');
+  const pushOwnerKey='minha-biblioteca:push-owner';
+  const pushSupported=()=>canNotify()&&'PushManager' in window;
+  function owner(){try{return localStorage.getItem(pushOwnerKey);}catch{return null;}}
+  function rememberOwner(uid){try{if(uid)localStorage.setItem(pushOwnerKey,uid);else localStorage.removeItem(pushOwnerKey);}catch{}}
+  async function subscription(){const reg=await registration();return reg?.pushManager?reg.pushManager.getSubscription():null;}
+  function keyBytes(key){
+    const raw=atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4));
+    return Uint8Array.from(raw,c=>c.charCodeAt(0));
+  }
+  async function disablePush(){
+    const sub=await subscription();
+    if(!sub){rememberOwner(null);return;}
+    let removed=false,unsubscribed=false;
+    if(globalThis.SaaS?.user){try{await SaaS.unregisterPush(sub.endpoint);removed=true;}catch{}}
+    try{unsubscribed=await sub.unsubscribe();}catch{}
+    if(!removed&&!unsubscribed)throw Error('Não foi possível desativar os avisos. Verifique a conexão.');
+    rememberOwner(null);
+  }
+  async function enablePush(){
+    const uid=globalThis.SaaS?.user?.id;
+    if(!uid)throw Error('Entre na sua conta para ativar os avisos.');
+    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(permission!=='granted')throw Error('Permita notificações nas configurações do navegador.');
+    const reg=await registration();
+    if(!reg?.active||!reg.pushManager)throw Error('Aguarde a instalação do aplicativo e tente novamente.');
+    let sub=await reg.pushManager.getSubscription();
+    if(sub&&owner()!==uid){await disablePush();sub=null;}
+    if(!sub){
+      const key=await SaaS.pushKey();
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
+    }
+    try{
+      if(SaaS.user?.id!==uid)throw Error('Sua sessão mudou.');
+      await SaaS.registerPush(sub);rememberOwner(uid);
+    }catch(error){await sub.unsubscribe().catch(()=>{});rememberOwner(null);throw error;}
+    state=await api.setEnabled(true);await configureBackground(false);
+  }
+  async function renderPush(){
+    if(!pushToggle||!pushStatus||pushBusy)return;
+    const uid=globalThis.SaaS?.user?.id;
+    pushToggle.hidden=!pushSupported()||!uid||Notification.permission==='denied';
+    pushStatus.hidden=pushToggle.hidden;
+    if(pushToggle.hidden)return;
+    try{
+      const sub=await subscription();
+      if(globalThis.SaaS?.user?.id!==uid||pushBusy)return;
+      const enabled=!!sub&&owner()===uid;
+      pushToggle.textContent=enabled?'Desativar avisos com o app fechado':'Ativar avisos com o app fechado';
+      pushStatus.textContent=enabled?'Avisos por push ativados neste dispositivo.':'Receba novidades de livros e mensagens mesmo quando o aplicativo estiver fechado.';
+    }catch{pushStatus.textContent='Não foi possível consultar os avisos por push.';}
+  }
+  globalThis.LibraryPush={disable:disablePush};
+  pushToggle?.addEventListener('click',async()=>{
+    if(pushBusy)return;
+    pushBusy=true;pushToggle.disabled=true;
+    try{
+      if(await subscription()&&owner()===globalThis.SaaS?.user?.id){
+        await disablePush();await configureBackground(!!state?.deviceEnabled);
+      }else await enablePush();
+      pushBusy=false;render();
+    }catch(error){pushStatus.textContent=error?.message||'Não foi possível configurar o push.';}
+    finally{pushBusy=false;pushToggle.disabled=false;}
+  });
   const canNotify=()=>typeof Notification!=='undefined' && 'serviceWorker' in navigator;
   const registration=async()=>{try{return await navigator.serviceWorker.getRegistration();}catch{return null;}};
   function el(tag,cls,text) {
     const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;
   }
   function render() {
+    renderPush();
     if(!state)return;
     const account=globalThis.SaaS?.alerts||[];
     const unread=state.inbox.filter(n=>!n.read).length+account.filter(n=>!n.read_at).length;
@@ -56,7 +121,7 @@
     const reg=await registration();
     try{
       if(!reg?.periodicSync)return;
-      if(enabled)await reg.periodicSync.register('library-updates',{minInterval:60*60*1000});
+      if(enabled&&!(await subscription()))await reg.periodicSync.register('library-updates',{minInterval:60*60*1000});
       else await reg.periodicSync.unregister('library-updates');
     }catch{}
   }
@@ -85,7 +150,7 @@
     toggle.disabled=true;
     try {
       if(state?.deviceEnabled && Notification.permission==='granted'){
-        state=await api.setEnabled(false);await configureBackground(false);
+        await disablePush();state=await api.setEnabled(false);await configureBackground(false);
       }else{
         const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
         state=await api.setEnabled(permission==='granted');
@@ -96,13 +161,16 @@
     finally{toggle.disabled=false;}
   });
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='library-updates')check();});
+    navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='library-updates'){check();globalThis.SaaS?.refreshAlerts().catch(()=>{});}});
     navigator.serviceWorker.ready.then(()=>api.getState()).then(s=>{if(s.deviceEnabled && canNotify() && Notification.permission==='granted')configureBackground(true);}).catch(()=>{});
   }
-  globalThis.SaaS?.on(()=>render());
+  globalThis.SaaS?.on(kind=>{
+    if(kind==='session'&&owner()&&owner()!==globalThis.SaaS?.user?.id)disablePush().catch(()=>{});
+    render();
+  });
   window.addEventListener('library:account-alerts',async e=>{
     if(!state?.deviceEnabled||!canNotify()||Notification.permission!=='granted')return;
-    const reg=await registration();if(!reg)return;
+    const reg=await registration();if(!reg||await subscription())return;
     for(const item of e.detail.alerts||[]){try{await reg.showNotification(item.title,{body:item.body,tag:'account-alert-'+item.id,icon:new URL('icons/icon-192.png',reg.scope).href,data:{url:new URL('./#/'+(SaaS.isAdmin?'admin/sugestao/':'sugestao/')+encodeURIComponent(item.suggestion_id),reg.scope).href}});}catch{}}
   });
   window.addEventListener('online',check);

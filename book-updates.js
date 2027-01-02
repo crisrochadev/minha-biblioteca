@@ -113,6 +113,7 @@
   }
   async function notify(events,state,registration) {
     if(!state.deviceEnabled || typeof Notification==='undefined' || Notification.permission!=='granted' || !registration?.showNotification) return;
+    try{if(await registration.pushManager?.getSubscription())return;}catch{}
     for(const item of events) {
       try {
         await registration.showNotification(item.title,{

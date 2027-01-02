@@ -1,5 +1,5 @@
 importScripts('./catalog-api.js','./book-updates.js');
-const CACHE = 'minha-biblioteca-v3-saas';
+const CACHE = 'minha-biblioteca-v4-push';
 const BASE = ['./', './index.html', './styles.css', './install.js', './app.js', './catalog-api.js', './saas.js', './saas-ui.js', './book-updates.js', './notifications.js', './catalog.json', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(BASE)));
@@ -53,3 +53,20 @@ self.addEventListener('notificationclick',event=>{
   })());
 });
 
+
+self.addEventListener('push',event=>{
+  event.waitUntil((async()=>{
+    let payload={};
+    try{payload=event.data?.json()||{};}catch{}
+    const route=typeof payload.route==='string'&&/^#\/(livro|sugestao|admin\/sugestao)\/[a-zA-Z0-9_-]{1,80}$/.test(payload.route)?payload.route:'#/';
+    const title=typeof payload.title==='string'?payload.title.slice(0,200):'Minha Biblioteca';
+    const body=typeof payload.body==='string'?payload.body.slice(0,300):'Há novidades na biblioteca.';
+    const tag=typeof payload.tag==='string'?payload.tag.slice(0,180):'library-push';
+    await self.registration.showNotification(title,{
+      body,tag,icon:new URL('icons/icon-192.png',self.registration.scope).href,
+      badge:new URL('icons/icon-192.png',self.registration.scope).href,
+      data:{url:new URL('./'+route,self.registration.scope).href}
+    });
+    for(const client of await self.clients.matchAll({type:'window',includeUncontrolled:true}))client.postMessage({type:'library-updates'});
+  })());
+});

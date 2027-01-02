@@ -72,7 +72,21 @@
     if(!googleEnabled)throw Error('O login com Google ainda está em configuração.');
     unwrap(await requireClient().auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('./',location.href).href}}));
   }
-  async function logout(){await flush();unwrap(await requireClient().auth.signOut());await setSession(null);}
+  async function logout(){await flush();await root.LibraryPush?.disable();unwrap(await requireClient().auth.signOut());await setSession(null);}
+  async function pushKey(){
+    requireUser();return unwrap(await requireClient().from('push_public_key').select('public_key').single()).public_key;
+  }
+  async function registerPush(sub){
+    requireUser();
+    const {endpoint,keys}=sub.toJSON();
+    if(!endpoint||!keys?.p256dh||!keys?.auth)throw Error('Inscrição de notificações inválida.');
+    const existing=unwrap(await client.from('push_subscriptions').select('id').eq('endpoint',endpoint).maybeSingle());
+    if(existing)unwrap(await client.from('push_subscriptions').update({p256dh:keys.p256dh,auth_key:keys.auth}).eq('id',existing.id));
+    else unwrap(await client.from('push_subscriptions').insert({endpoint,p256dh:keys.p256dh,auth_key:keys.auth}));
+  }
+  async function unregisterPush(endpoint){
+    requireUser();unwrap(await client.from('push_subscriptions').delete().eq('endpoint',endpoint));
+  }
   async function resetPassword(email){unwrap(await requireClient().auth.resetPasswordForEmail(email,{redirectTo:new URL('./',location.href).href}));}
   async function changePassword(password){unwrap(await requireClient().auth.updateUser({password}));}
   async function toggleBook(id){
@@ -145,7 +159,7 @@
     const path=bookId+'/'+crypto.randomUUID()+'.'+ext;
     unwrap(await client.storage.from('book-covers').upload(path,file,{contentType:file.type,upsert:false}));return path;
   }
-  root.SaaS={init,signup,login,loginGoogle,logout,resetPassword,changePassword,toggleBook,queueReading,flush,refreshAlerts,markAlert,suggestions,createSuggestion,suggestion,reply,updateSuggestion,adminBooks,adminChapters,adminChapter,saveBook,saveChapter,uploadCover,
+  root.SaaS={init,signup,login,loginGoogle,logout,pushKey,registerPush,unregisterPush,resetPassword,changePassword,toggleBook,queueReading,flush,refreshAlerts,markAlert,suggestions,createSuggestion,suggestion,reply,updateSuggestion,adminBooks,adminChapters,adminChapter,saveBook,saveChapter,uploadCover,
     get user(){return session?.user||null;},get isAdmin(){return role;},get ready(){return ready;},get available(){return !!client;},get googleEnabled(){return googleEnabled;},get shelf(){return shelf;},get alerts(){return alerts;},on(fn){listeners.add(fn);return()=>listeners.delete(fn);}};
   root.addEventListener('online',()=>{init().then(()=>{if(session)loadAccount().catch(()=>{});});flush();});
   root.addEventListener('focus',()=>{if(session){const rev=generation;refreshAlerts().catch(()=>{});client.from('library_items').select('book_id').eq('user_id',session.user.id).then(result=>{if(!result.error&&rev===generation){shelf=new Set(result.data.map(x=>x.book_id));emit('shelf-refresh');}}).catch(()=>{});}});
