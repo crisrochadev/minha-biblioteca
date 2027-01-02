@@ -17,7 +17,7 @@
       return {
         id:b.id,title:b.title,status:safeString(b.status),revision:safeString(b.revision),
         chapters,
-        fingerprint:JSON.stringify([b.title,b.author,b.genre,b.status,b.tone,b.cover,b.synopsis,b.revision,chapters])
+        fingerprint:JSON.stringify([b.title,b.author,b.genre,b.status,b.tone,b.cover,b.coverPath,b.synopsis,b.revision,chapters])
       };
     });
     return { updatedAt:safeString(catalog.updatedAt), books };
@@ -97,11 +97,7 @@
     return (await transaction(state=>({state:{...state,inbox:state.inbox.map(n=>!id||n.id===id?{...n,read:true}:n)}}))).state;
   }
   async function checkCatalog(base) {
-    const url=new URL('catalog.json',base);
-    url.searchParams.set('updates','1');
-    const response=await fetch(url.href,{cache:'no-store'});
-    if(!response.ok)throw new Error('Catálogo indisponível');
-    const catalog=await response.json();
+    const catalog=await root.CatalogAPI.catalog();
     const result=await transaction(state=>reduce(state,catalog));
     return {...result,catalog};
   }
@@ -132,3 +128,4 @@
   root.BookUpdates=api;
   if(typeof module!=='undefined' && module.exports) module.exports=api;
 })(globalThis);
+

@@ -1,50 +1,34 @@
 # Minha Biblioteca
 
-Biblioteca pessoal de livros e leitor digital desenvolvido para ler histórias escritas em colaboração com o ChatGPT. Funciona no computador e no celular, sem API de IA, banco de dados ou instalação de dependências.
+Micro-SaaS gratuito para publicação e leitura de histórias originais. PWA responsivo hospedado no GitHub Pages, com Supabase Auth, PostgreSQL, Storage e Realtime.
 
-## Abrir
+## Acessar
+https://crisrochadev.github.io/minha-biblioteca/
 
-Para executar localmente, na pasta do projeto:
+Localmente: `python3 -m http.server 8000`, depois http://localhost:8000. Para autenticação, configure também URLs locais autorizadas no Supabase; a publicação usa o GitHub Pages.
 
-```sh
-python3 -m http.server 8000
-```
+## Funcionalidades
+- Catálogo público de livros e capítulos publicados.
+- Cadastro/entrada por e-mail e senha, estante pessoal, progresso e marcadores sincronizados.
+- Sugestões privadas com título opcional, texto longo, status e conversa entre leitor e administração.
+- Painel de administração para livros, capas, capítulos, rascunhos, publicação e pedidos.
+- Notificações da conta persistidas no banco (Realtime enquanto conectado + verificação periódica); avisos de livros novos/atualizados pelo catálogo. Alertas no dispositivo dependem de permissão; push imediato com o app completamente fechado ainda requer infraestrutura Web Push.
+- Leitura offline de capítulos públicos previamente acessados. Conteúdo privado não é armazenado no cache público do service worker.
 
-Abra http://localhost:8000. Não abra o HTML diretamente por file://, pois os livros são carregados via HTTP.
+## Supabase
+Projeto `minha-biblioteca`: https://supabase.com/dashboard/project/izzssxqnqxyhbzjwmxsp
+As migrações estão em `supabase/migrations`. Configure Authentication > URL Configuration:
+- Site URL: https://crisrochadev.github.io/minha-biblioteca/
+- Redirect URL: https://crisrochadev.github.io/minha-biblioteca/
 
-## Publicar
+Mantenha confirmação de e-mail ativada. Para cadastro público por e-mail, configure um SMTP autorizado; o serviço padrão do Supabase limita destinatários aos membros da organização. Para OAuth, configure o provedor e as URLs no painel antes de ativá-lo no frontend. Não desative a verificação de e-mail para contornar o problema de entrega: a conta administrativa depende de identidade confirmada.
 
-No GitHub, abra Settings > Pages, escolha Deploy from a branch, branch main e pasta / (root), e salve. O endereço esperado é https://crisrochadev.github.io/minha-biblioteca/. Depois de publicado, novas alterações no main são distribuídas pelo GitHub Pages. A aplicação pode ser instalada como PWA em navegadores compatíveis; os capítulos já abertos podem ser lidos offline.
+A administração é concedida no banco via `private.admin_emails` apenas para e-mails confirmados; o e-mail real não é versionado. Somente a chave publishable fica no frontend. Nunca use service_role no navegador.
 
-## Incluir ou continuar livros
+## Publicação de livros
+O catálogo canônico agora vem de `public.books` e `public.chapters`. O arquivo `catalog.json` e o livro demonstrativo do GitHub são fallback legado; não adicione novos livros apenas ao JSON.
+A administradora pode criar o livro, enviar capa, editar capítulos e alternar rascunho/publicação no painel. Para produção pelo ChatGPT, use o conector Supabase para gravar conteúdo em Markdown nos capítulos e atualizar metadados. Leia AGENTS.md. Revise o conteúdo antes de publicar. O banco atualiza os timestamps para detecção de alterações.
 
-Crie `books/<id-do-livro>/<numero>.md` e atualize `catalog.json`. Exemplo:
-
-```json
-{
-  "id": "meu-livro",
-  "title": "Meu livro",
-  "author": "Cristiane",
-  "genre": "Romance",
-  "status": "writing",
-  "tone": "rose",
-  "synopsis": "Sinopse do livro.",
-  "chapters": [
-    {"id": "01", "title": "O começo", "file": "books/meu-livro/01.md"}
-  ]
-}
-```
-
-O status pode ser `writing` ou `complete`. Os tons das capas disponíveis são green, rose, blue e gold; opcionalmente informe `cover` com um caminho relativo a uma imagem. A obra demonstrativa é original e pode ser removida quando os livros reais forem adicionados. As configurações, o progresso e os marcadores são guardados localmente no navegador: não são sincronizados entre dispositivos.
-
-## Privacidade
-
-O repositório é público. Todo conteúdo enviado para ele (inclusive planejamento) pode ser lido por terceiros. Não publique manuscritos confidenciais sem modificar a estratégia de hospedagem.
-
-## Notificações de atualização
-
-A central de notificações registra livros novos, novos capítulos, mudanças de revisão e conclusão de obras. A biblioteca verifica o catálogo na abertura, ao voltar para a tela e a cada minuto enquanto está visível. O usuário pode ativar as notificações do dispositivo pelo sino; navegadores compatíveis também podem realizar verificações periódicas em segundo plano. Fora dessas condições, atualização é detectada na próxima abertura. Como GitHub Pages é estático, push instantâneo com o PWA totalmente fechado requer um servidor de Web Push.
-
-Para publicar ou revisar livros, rode `node scripts/update-catalog-revisions.mjs` antes de enviar o commit. O script calcula SHA-256 dos metadados, capítulos e capa para que alterações no texto sejam detectadas mesmo sem adicionar capítulos. O primeiro acesso registra o catálogo existente, sem gerar avisos antigos. O histórico e as preferências são locais ao dispositivo.
-
-Teste: `node --test tests/*.test.cjs`.
+## Validação
+`node --test tests/*.test.cjs` e `node --check` dos scripts.
+Execute `tests/rls-smoke.sql` pelo conector SQL em um projeto de teste ou no banco com os dados de demonstração já instalados. O script usa fixtures temporárias e rollback, verificando isolamento entre usuários, acesso de administrador confirmado, rascunhos e notificações.

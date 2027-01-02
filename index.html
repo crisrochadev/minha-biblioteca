@@ -23,6 +23,13 @@
       <button class="icon-button" id="theme-button" title="Tema" aria-label="Alterar tema">☾</button>
     </div>
   </header>
+  <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
+    <a href="#/" data-nav="catalogo">Catálogo</a>
+    <a href="#/estante" data-nav="estante">Minha biblioteca</a>
+    <a href="#/sugestoes" data-nav="sugestoes">Sugestões</a>
+    <a href="#/admin" data-nav="admin" hidden>Administração</a>
+    <a href="#/conta" data-nav="conta" id="account-link">Entrar</a>
+  </nav>
   <main id="app" aria-live="polite"><p class="loading">Abrindo sua biblioteca…</p></main>
   <dialog id="settings-dialog">
     <form method="dialog" class="settings">
@@ -49,14 +56,18 @@
         <button class="primary" id="notifications-toggle" type="button">Ativar avisos no dispositivo</button>
         <p id="notifications-status" class="notification-status"></p>
       </div>
-      <div class="notification-list-heading"><h3>Atualizações dos livros</h3><button class="text-button" id="notifications-read" type="button" hidden>Marcar todas como lidas</button></div>
+      <div class="notification-list-heading"><h3>Atualizações e mensagens</h3><button class="text-button" id="notifications-read" type="button" hidden>Marcar todas como lidas</button></div>
       <div id="notification-list" aria-live="polite"></div>
     </div>
   </dialog>
   <div id="toast" role="status"></div>
   <script src="./install.js" defer></script>
+  <script src="./catalog-api.js" defer></script>
+  <script src="./saas.js" defer></script>
+  <script src="./saas-ui.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./book-updates.js" defer></script>
   <script src="./notifications.js" defer></script>
 </body>
 </html>
+
